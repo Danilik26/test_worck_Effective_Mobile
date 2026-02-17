@@ -1,7 +1,6 @@
-from django.db import models
-
+from custome_auth.models import SecureResource
 # Create your models here.
 
 
-class Product(models.Model):
+class Product(SecureResource):
     pass
