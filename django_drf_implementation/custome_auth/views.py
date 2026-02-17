@@ -9,7 +9,6 @@ from rest_framework import status
 from .serializers import RegistrationSerialiser, UserSerializer
 from .models import CustomeUser
 from .custome_auth_drf import RefreshAuthentication
-
 from general_dependencies.redis_client import redis_manager
 from general_dependencies.security import SecuritySettings
 # Create your views here.
@@ -27,7 +26,7 @@ class RegistrationUser(APIView):
         return Response(seriz.errors, status = status.HTTP_400_BAD_REQUEST)
 
 
-class UserWorckView(APIView):
+class UserWorkView(APIView):
     def get(self, request):
         if not request.user:
             return Response(status = status.HTTP_401_UNAUTHORIZED)
@@ -70,8 +69,8 @@ class LoginUser(APIView):
         with redis_manager.sync_conn() as redis:
             exp_access = timedelta(minutes = int((os.getenv("JWT_ACCESS_TOKEN_TIME_MINUTE"))))
             exp_refresh = timedelta(days = int((os.getenv("JWT_REFRESH_TOKEN_TIME_DAYS"))))
-            redis.set_session(user.pk, access, exp = exp_access)
-            redis.client.set(f"auth:refresh:{user.pk}", refresh, ex = exp_refresh)
+            redis.set_access_session(user.pk, access, exp = exp_access)
+            redis.set_refresh_session(user.pk, refresh, ex = exp_refresh)
         
         return Response({
             "access":access,
@@ -80,7 +79,7 @@ class LoginUser(APIView):
         })
     
 
-class TokenRefresfView(APIView):
+class TokenRefreshView(APIView):
     authentication_classes = [RefreshAuthentication]
 
     def post(self, request):
@@ -91,8 +90,8 @@ class TokenRefresfView(APIView):
         with redis_manager.sync_conn() as redis:
             exp_access = timedelta(minutes = int((os.getenv("JWT_ACCESS_TOKEN_TIME_MINUTE"))))
             exp_refresh = timedelta(days = int((os.getenv("JWT_REFRESH_TOKEN_TIME_DAYS"))))
-            redis.set_session(user_id, new_access, ex = exp_access)
-            redis.client.set(f"auth:refresh:{user_id}", new_refresh, ex = exp_refresh)
+            redis.set_access_session(user_id, new_access, ex = exp_access)
+            redis.set_refresh_session(user_id, new_refresh, ex = exp_refresh)
 
         return Response({
             "new_access": new_access,

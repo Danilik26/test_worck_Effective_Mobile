@@ -10,8 +10,11 @@ class RedisSyncClient:
     def __init__(self, pool: sync_Redis.ConnectionPool):
         self.client = sync_Redis.Redis(connection_pool = pool, decode_responses = True)
 
-    def set_session(self, user_id: int, token: str, exp: int):
+    def set_access_session(self, user_id: int, token: str, exp: int):
         self.client.set(f"auth:access:{user_id}", token, ex = exp)
+
+    def set_refresh_session(self, user_id: int, token: str, exp: int):
+        self.client.set(f"auth:refresh:{user_id}", token, ex = exp)
 
     def get_session(self, user_id: int):
         return self.client.get(f"auth:access:{user_id}")

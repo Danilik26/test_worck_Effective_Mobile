@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import CustomeUser, Role
+from .models import CustomeUser, Role, Permission
 
 
 class RegistrationSerialiser(serializers.ModelSerializer):
@@ -25,7 +25,7 @@ class RegistrationSerialiser(serializers.ModelSerializer):
          
     def create(self, validated_data):
         validated_data.pop("password_repeat")
-        default_role = Role.objects.filter(name = "User").first()
+        default_role = Role.objects.filter(role_name = "User").first()
         user = CustomeUser(**validated_data)
         user.role = default_role
         user.set_password()
@@ -39,3 +39,32 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomeUser
         fields = ["id", "username", "email", "is_active", "created_at", "role_name"]
+
+class PermissionSerializer(serializers.ModelSerializer):
+    # Добавляем строковое представление для удобства фронтенда/админа
+    role_name = serializers.CharField(source='role.role_name', read_only=True)
+    user_email = serializers.EmailField(source='user.email', read_only=True)
+
+    class Meta:
+        model = Permission
+        fields = [
+            'id', 
+            'role', 
+            'role_name', 
+            'user', 
+            'user_email', 
+            'resource', 
+            'resource_id',
+            'action'
+        ]
+
+    def validate(self, data):
+        """
+        Проверяем, что правило назначено либо роли, либо пользователю.
+        Правило 'в никуда' не имеет смысла.
+        """
+        if not data.get('role') and not data.get('user'):
+            raise serializers.ValidationError(
+                "Permission must be assigned to either a Role or a specific User."
+            )
+        return data
